@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>نموذج حجز جديد</title>
+  <!-- Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background-color: #f4f1ea;
+      color: #111;
+      padding: 15px;
+      direction: rtl;
+      margin: 0;
+    }
+    .card {
+      background: #ffffff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+    h2 {
+      text-align: center;
+      margin-top: 0;
+      color: #111;
+    }
+    label {
+      display: block;
+      margin-top: 12px;
+      font-weight: bold;
+      font-size: 14px;
+    }
+    input, select {
+      width: 100%;
+      padding: 10px;
+      margin-top: 6px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      box-sizing: border-box;
+      font-size: 15px;
+    }
+    button {
+      width: 100%;
+      margin-top: 22px;
+      padding: 12px;
+      background-color: #e63946;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:active {
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h2>📝 نموذج حجز جديد</h2>
+    <form id="bookingForm">
+      <label>اسم الزبون:</label>
+      <input type="text" id="name" required placeholder="مثال: علي أحمد">
+
+      <label>رقم الهاتف:</label>
+      <input type="tel" id="phone" required placeholder="0912345678">
+
+      <label>المدينة / العنوان:</label>
+      <select id="city">
+        <option value="طرابلس">طرابلس</option>
+        <option value="بنغازي">بنغازي</option>
+        <option value="مصراتة">مصراتة</option>
+        <option value="الزاوية">الزاوية</option>
+        <option value="سرت">سرت</option>
+      </select>
+
+      <label>إسم المنتج:</label>
+      <input type="text" id="product" required placeholder="طاولة طعام / سفرة">
+
+      <label>القيمة الإجمالية (د.ل):</label>
+      <input type="number" id="price" required placeholder="250">
+
+      <label>العربون (إن وجد):</label>
+      <input type="number" id="deposit" placeholder="0">
+
+      <button type="button" onclick="submitForm()">إرسال الحجز ✅</button>
+    </form>
+  </div>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.expand(); // Expand form window to full height inside Telegram
+
+    function submitForm() {
+      const name = document.getElementById('name').value;
+      const phone = document.getElementById('phone').value;
+      const product = document.getElementById('product').value;
+      const price = document.getElementById('price').value;
+
+      if (!name || !phone || !product || !price) {
+        alert("الرجاء تعبئة جميع الحقول المطلوبة!");
+        return;
+      }
+
+      const formData = {
+        name: name,
+        phone: phone,
+        city: document.getElementById('city').value,
+        product: product,
+        price: Number(price),
+        deposit: Number(document.getElementById('deposit').value) || 0
+      };
+
+      // Sends the JSON object back to Telegram bot and closes the Mini App
+      tg.sendData(JSON.stringify(formData));
+    }
+  </script>
+</body>
+</html>
