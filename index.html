@@ -8,9 +8,9 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --primary: #0D3B35;      /* Brand Deep Teal */
+      --primary: #0D3B35;       /* Brand Deep Teal */
       --primary-hover: #082924;
-      --accent: #C29B53;       /* Brand Gold */
+      --accent: #C29B53;        /* Brand Gold */
       --bg: #F4F6F6;
       --card-bg: #FFFFFF;
       --text: #1F292D;
@@ -201,6 +201,11 @@
         </div>
 
         <div class="form-group">
+          <label for="productUrl">رابط المنتج (اختياري)</label>
+          <input type="url" id="productUrl" placeholder="https://...">
+        </div>
+
+        <div class="form-group">
           <label for="price">القيمة الإجمالية (د.ل)</label>
           <input type="number" id="price" placeholder="0.00" min="0" step="any">
         </div>
@@ -217,114 +222,106 @@
   </div>
 
   <script>
-  const tg = window.Telegram.WebApp;
+    const tg = window.Telegram.WebApp;
 
-  // Signal to Telegram that the Web App is fully loaded
-  tg.ready();
+    // Signal readiness to Telegram SDK
+    tg.ready();
 
-  // Check if running inside Telegram by checking platform or initData
-  const isTelegramEnv = Boolean(
-    (tg.initData && tg.initData.length > 0) || 
-    (tg.platform && tg.platform !== 'unknown') ||
-    window.location.hash.includes('tgWebAppData')
-  );
+    // Check if running inside Telegram Mini App environment
+    const isTelegramEnv = Boolean(
+      (tg.initData && tg.initData.length > 0) || 
+      (tg.platform && tg.platform !== 'unknown') ||
+      window.location.hash.includes('tgWebAppData')
+    );
 
-  if (!isTelegramEnv) {
-    document.getElementById('unauthorizedScreen').classList.remove('hidden');
-    document.getElementById('formScreen').classList.add('hidden');
-  } else {
-    document.getElementById('unauthorizedScreen').classList.add('hidden');
-    document.getElementById('formScreen').classList.remove('hidden');
-    tg.expand();
-  }
-
-  // Parse URL Parameters for Order Type (order vs pre_order)
-  const urlParams = new URLSearchParams(window.location.search);
-  const orderType = urlParams.get('type') === 'pre_order' ? 'pre_order' : 'order';
-
-  // Adjust Form Title and Deposit Field Visibility
-  const formSubtitle = document.getElementById('formSubtitle');
-  const depositGroup = document.getElementById('depositGroup');
-
-  if (orderType === 'pre_order') {
-    formSubtitle.textContent = "تسجيل حجز مسبق";
-    depositGroup.classList.remove('hidden');
-  } else {
-    formSubtitle.textContent = "تسجيل طلب مبيعات";
-    depositGroup.classList.add('hidden');
-  }
-
-  // Helper: Show UI Error
-  function showError(message) {
-    const banner = document.getElementById('errorBanner');
-    banner.textContent = message;
-    banner.style.display = 'block';
-  }
-
-  // Helper: Clear UI Error
-  function clearError() {
-    const banner = document.getElementById('errorBanner');
-    banner.textContent = '';
-    banner.style.display = 'none';
-  }
-
-  // Form Validation & Submission Logic
-  function submitForm() {
-    clearError();
-
-    const name = document.getElementById('name').value.trim();
-    let rawPhone = document.getElementById('phone').value.trim();
-    const city = document.getElementById('city').value;
-    const product = document.getElementById('product').value.trim();
-    const priceVal = document.getElementById('price').value.trim();
-    const depositVal = document.getElementById('deposit').value.trim();
-
-    if (!name) {
-      showError("الرجاء إدخال اسم الزبون.");
-      return;
-    }
-
-    rawPhone = rawPhone.replace(/\D/g, '');
-    const phoneRegex = /^09\d{8}$/;
-
-    if (!phoneRegex.test(rawPhone)) {
-      showError("رقم الهاتف غير صحيح. يجب أن يتكون من 10 أرقام ويبدأ بـ 09.");
-      return;
-    }
-
-    if (!product) {
-      showError("الرجاء إدخال اسم المنتج.");
-      return;
-    }
-
-    if (!priceVal || isNaN(priceVal) || Number(priceVal) <= 0) {
-      showError("الرجاء إدخال قيمة إجمالية صحيحة.");
-      return;
-    }
-
-    let depositFinal;
-    if (orderType === 'pre_order') {
-      if (!depositVal || Number(depositVal) === 0) {
-        depositFinal = "بدون عربون";
-      } else {
-        depositFinal = Number(depositVal);
-      }
+    if (!isTelegramEnv) {
+      document.getElementById('unauthorizedScreen').classList.remove('hidden');
+      document.getElementById('formScreen').classList.add('hidden');
     } else {
-      depositFinal = "بدون عربون";
+      document.getElementById('unauthorizedScreen').classList.add('hidden');
+      document.getElementById('formScreen').classList.remove('hidden');
+      tg.expand();
     }
 
-    const formData = {
-      order_type: orderType,
-      name: name,
-      phone: rawPhone,
-      city: city,
-      product: product,
-      price: Number(priceVal),
-      deposit: depositFinal
-    };
+    // Parse URL Parameters
+    const urlParams = new URLSearchParams(window.location.search);
+    const orderType = urlParams.get('type') === 'pre_order' ? 'pre_order' : 'order';
 
-    tg.sendData(JSON.stringify(formData));
-  }
-</script>
+    const formSubtitle = document.getElementById('formSubtitle');
+    const depositGroup = document.getElementById('depositGroup');
+
+    if (orderType === 'pre_order') {
+      formSubtitle.textContent = "تسجيل حجز مسبق";
+      depositGroup.classList.remove('hidden');
+    } else {
+      formSubtitle.textContent = "تسجيل طلب مبيعات";
+      depositGroup.classList.add('hidden');
+    }
+
+    function showError(message) {
+      const banner = document.getElementById('errorBanner');
+      banner.textContent = message;
+      banner.style.display = 'block';
+    }
+
+    function clearError() {
+      const banner = document.getElementById('errorBanner');
+      banner.textContent = '';
+      banner.style.display = 'none';
+    }
+
+    function submitForm() {
+      clearError();
+
+      const name = document.getElementById('name').value.trim();
+      let rawPhone = document.getElementById('phone').value.trim();
+      const city = document.getElementById('city').value;
+      const product = document.getElementById('product').value.trim();
+      const productUrl = document.getElementById('productUrl').value.trim();
+      const priceVal = document.getElementById('price').value.trim();
+      const depositVal = document.getElementById('deposit').value.trim();
+
+      if (!name) {
+        showError("الرجاء إدخال اسم الزبون.");
+        return;
+      }
+
+      rawPhone = rawPhone.replace(/\D/g, '');
+      const phoneRegex = /^09\d{8}$/;
+
+      if (!phoneRegex.test(rawPhone)) {
+        showError("رقم الهاتف غير صحيح. يجب أن يتكون من 10 أرقام ويبدأ بـ 09.");
+        return;
+      }
+
+      if (!product) {
+        showError("الرجاء إدخال اسم المنتج.");
+        return;
+      }
+
+      if (!priceVal || isNaN(priceVal) || Number(priceVal) <= 0) {
+        showError("الرجاء إدخال قيمة إجمالية صحيحة.");
+        return;
+      }
+
+      // Base JSON payload
+      const formData = {
+        order_type: orderType,
+        name: name,
+        phone: rawPhone,
+        city: city,
+        product: product,
+        product_url: productUrl,
+        price: Number(priceVal)
+      };
+
+      // Only attach deposit field for pre_order
+      if (orderType === 'pre_order') {
+        formData.deposit = (!depositVal || Number(depositVal) === 0) ? "بدون عربون" : Number(depositVal);
+      }
+
+      tg.sendData(JSON.stringify(formData));
+    }
+  </script>
 </body>
 </html>
