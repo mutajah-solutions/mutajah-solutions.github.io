@@ -217,110 +217,114 @@
   </div>
 
   <script>
-    const tg = window.Telegram.WebApp;
+  const tg = window.Telegram.WebApp;
 
-    // 1. Check if opened via Telegram Mini App
-    const isTelegramEnv = Boolean(tg.initData && tg.initData.length > 0);
+  // Signal to Telegram that the Web App is fully loaded
+  tg.ready();
 
-    if (!isTelegramEnv) {
-      document.getElementById('unauthorizedScreen').classList.remove('hidden');
-    } else {
-      document.getElementById('formScreen').classList.remove('hidden');
-      tg.expand();
+  // Check if running inside Telegram by checking platform or initData
+  const isTelegramEnv = Boolean(
+    (tg.initData && tg.initData.length > 0) || 
+    (tg.platform && tg.platform !== 'unknown') ||
+    window.location.hash.includes('tgWebAppData')
+  );
+
+  if (!isTelegramEnv) {
+    document.getElementById('unauthorizedScreen').classList.remove('hidden');
+    document.getElementById('formScreen').classList.add('hidden');
+  } else {
+    document.getElementById('unauthorizedScreen').classList.add('hidden');
+    document.getElementById('formScreen').classList.remove('hidden');
+    tg.expand();
+  }
+
+  // Parse URL Parameters for Order Type (order vs pre_order)
+  const urlParams = new URLSearchParams(window.location.search);
+  const orderType = urlParams.get('type') === 'pre_order' ? 'pre_order' : 'order';
+
+  // Adjust Form Title and Deposit Field Visibility
+  const formSubtitle = document.getElementById('formSubtitle');
+  const depositGroup = document.getElementById('depositGroup');
+
+  if (orderType === 'pre_order') {
+    formSubtitle.textContent = "تسجيل حجز مسبق";
+    depositGroup.classList.remove('hidden');
+  } else {
+    formSubtitle.textContent = "تسجيل طلب مبيعات";
+    depositGroup.classList.add('hidden');
+  }
+
+  // Helper: Show UI Error
+  function showError(message) {
+    const banner = document.getElementById('errorBanner');
+    banner.textContent = message;
+    banner.style.display = 'block';
+  }
+
+  // Helper: Clear UI Error
+  function clearError() {
+    const banner = document.getElementById('errorBanner');
+    banner.textContent = '';
+    banner.style.display = 'none';
+  }
+
+  // Form Validation & Submission Logic
+  function submitForm() {
+    clearError();
+
+    const name = document.getElementById('name').value.trim();
+    let rawPhone = document.getElementById('phone').value.trim();
+    const city = document.getElementById('city').value;
+    const product = document.getElementById('product').value.trim();
+    const priceVal = document.getElementById('price').value.trim();
+    const depositVal = document.getElementById('deposit').value.trim();
+
+    if (!name) {
+      showError("الرجاء إدخال اسم الزبون.");
+      return;
     }
 
-    // 2. Parse URL Parameters for Order Type (order vs pre_order)
-    const urlParams = new URLSearchParams(window.location.search);
-    const orderType = urlParams.get('type') === 'pre_order' ? 'pre_order' : 'order';
+    rawPhone = rawPhone.replace(/\D/g, '');
+    const phoneRegex = /^09\d{8}$/;
 
-    // 3. Adjust Form Title and Deposit Field Visibility
-    const formSubtitle = document.getElementById('formSubtitle');
-    const depositGroup = document.getElementById('depositGroup');
+    if (!phoneRegex.test(rawPhone)) {
+      showError("رقم الهاتف غير صحيح. يجب أن يتكون من 10 أرقام ويبدأ بـ 09.");
+      return;
+    }
 
+    if (!product) {
+      showError("الرجاء إدخال اسم المنتج.");
+      return;
+    }
+
+    if (!priceVal || isNaN(priceVal) || Number(priceVal) <= 0) {
+      showError("الرجاء إدخال قيمة إجمالية صحيحة.");
+      return;
+    }
+
+    let depositFinal;
     if (orderType === 'pre_order') {
-      formSubtitle.textContent = "تسجيل حجز مسبق";
-      depositGroup.classList.remove('hidden');
-    } else {
-      formSubtitle.textContent = "تسجيل طلب مبيعات";
-      depositGroup.classList.add('hidden');
-    }
-
-    // Helper: Show UI Error
-    function showError(message) {
-      const banner = document.getElementById('errorBanner');
-      banner.textContent = message;
-      banner.style.display = 'block';
-    }
-
-    // Helper: Clear UI Error
-    function clearError() {
-      const banner = document.getElementById('errorBanner');
-      banner.textContent = '';
-      banner.style.display = 'none';
-    }
-
-    // 4. Form Validation & Submission Logic
-    function submitForm() {
-      clearError();
-
-      const name = document.getElementById('name').value.trim();
-      let rawPhone = document.getElementById('phone').value.trim();
-      const city = document.getElementById('city').value;
-      const product = document.getElementById('product').value.trim();
-      const priceVal = document.getElementById('price').value.trim();
-      const depositVal = document.getElementById('deposit').value.trim();
-
-      // Basic empty checks
-      if (!name) {
-        showError("الرجاء إدخال اسم الزبون.");
-        return;
-      }
-
-      // Phone validation: strip non-digits first
-      rawPhone = rawPhone.replace(/\D/g, '');
-      const phoneRegex = /^09\d{8}$/;
-
-      if (!phoneRegex.test(rawPhone)) {
-        showError("رقم الهاتف غير صحيح. يجب أن يتكون من 10 أرقام ويبدأ بـ 09.");
-        return;
-      }
-
-      if (!product) {
-        showError("الرجاء إدخال اسم المنتج.");
-        return;
-      }
-
-      if (!priceVal || isNaN(priceVal) || Number(priceVal) <= 0) {
-        showError("الرجاء إدخال قيمة إجمالية صحيحة.");
-        return;
-      }
-
-      // Handle deposit logic
-      let depositFinal;
-      if (orderType === 'pre_order') {
-        if (!depositVal || Number(depositVal) === 0) {
-          depositFinal = "بدون عربون";
-        } else {
-          depositFinal = Number(depositVal);
-        }
-      } else {
+      if (!depositVal || Number(depositVal) === 0) {
         depositFinal = "بدون عربون";
+      } else {
+        depositFinal = Number(depositVal);
       }
-
-      // Construct JSON payload
-      const formData = {
-        order_type: orderType,
-        name: name,
-        phone: rawPhone,
-        city: city,
-        product: product,
-        price: Number(priceVal),
-        deposit: depositFinal
-      };
-
-      // Submit data back to Telegram bot
-      tg.sendData(JSON.stringify(formData));
+    } else {
+      depositFinal = "بدون عربون";
     }
-  </script>
+
+    const formData = {
+      order_type: orderType,
+      name: name,
+      phone: rawPhone,
+      city: city,
+      product: product,
+      price: Number(priceVal),
+      deposit: depositFinal
+    };
+
+    tg.sendData(JSON.stringify(formData));
+  }
+</script>
 </body>
 </html>
