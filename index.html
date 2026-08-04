@@ -3,119 +3,322 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>نموذج حجز جديد</title>
+  <title>نموذج الحجز - Elegant House</title>
   <!-- Telegram WebApp SDK -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
+    :root {
+      --primary: #0D3B35;      /* Brand Deep Teal */
+      --primary-hover: #082924;
+      --accent: #C29B53;       /* Brand Gold */
+      --bg: #F4F6F6;
+      --card-bg: #FFFFFF;
+      --text: #1F292D;
+      --text-muted: #627271;
+      --border: #D1D8D7;
+      --error: #D93838;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background-color: #f4f1ea;
-      color: #111;
-      padding: 15px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 16px;
       direction: rtl;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 440px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      padding: 24px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 12px rgba(13, 59, 53, 0.05);
+    }
+
+    .brand-header {
+      text-align: center;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 0 0 4px 0;
+      letter-spacing: 0.5px;
+    }
+
+    .form-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
       margin: 0;
     }
-    .card {
-      background: #ffffff;
-      padding: 20px;
-      border-radius: 12px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+
+    .form-group {
+      margin-bottom: 16px;
     }
-    h2 {
-      text-align: center;
-      margin-top: 0;
-      color: #111;
-    }
+
     label {
       display: block;
-      margin-top: 12px;
-      font-weight: bold;
-      font-size: 14px;
+      margin-bottom: 6px;
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--text);
     }
+
     input, select {
       width: 100%;
-      padding: 10px;
-      margin-top: 6px;
-      border: 1px solid #ccc;
-      border-radius: 8px;
-      box-sizing: border-box;
-      font-size: 15px;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 14px;
+      color: var(--text);
+      background-color: #FAFAFA;
+      transition: border-color 0.2s, background-color 0.2s;
     }
-    button {
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      background-color: #FFFFFF;
+    }
+
+    .error-banner {
+      display: none;
+      background-color: #FDF2F2;
+      border: 1px solid #F8B4B4;
+      color: var(--error);
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      margin-bottom: 16px;
+      line-height: 1.4;
+    }
+
+    button.btn-submit {
       width: 100%;
-      margin-top: 22px;
       padding: 12px;
-      background-color: #e63946;
-      color: white;
+      background-color: var(--primary);
+      color: #FFFFFF;
       border: none;
-      border-radius: 8px;
-      font-size: 16px;
-      font-weight: bold;
+      border-radius: 6px;
+      font-size: 15px;
+      font-weight: 600;
       cursor: pointer;
+      transition: background-color 0.2s;
+      margin-top: 8px;
     }
-    button:active {
-      opacity: 0.9;
+
+    button.btn-submit:active {
+      background-color: var(--primary-hover);
+    }
+
+    /* Unauthorized Screen */
+    .unauthorized-card {
+      text-align: center;
+      padding: 32px 20px;
+    }
+
+    .unauthorized-card h3 {
+      color: var(--error);
+      margin-top: 0;
+      margin-bottom: 8px;
+    }
+
+    .unauthorized-card p {
+      color: var(--text-muted);
+      font-size: 14px;
+      margin: 0;
+    }
+
+    .hidden {
+      display: none !important;
     }
   </style>
 </head>
 <body>
 
-  <div class="card">
-    <h2>📝 نموذج حجز جديد</h2>
-    <form id="bookingForm">
-      <label>اسم الزبون:</label>
-      <input type="text" id="name" required placeholder="مثال: علي أحمد">
+  <div class="container">
+    <!-- Unauthorized Access Screen -->
+    <div id="unauthorizedScreen" class="card unauthorized-card hidden">
+      <h3>غير مصرح بالوصول</h3>
+      <p>يمكن فتح هذا النموذج فقط من خلال تطبيق تيليجرام.</p>
+    </div>
 
-      <label>رقم الهاتف:</label>
-      <input type="tel" id="phone" required placeholder="0912345678">
+    <!-- Main Booking Form Card -->
+    <div id="formScreen" class="card hidden">
+      <div class="brand-header">
+        <h1 class="brand-title">ELEGANT HOUSE</h1>
+        <p class="form-subtitle" id="formSubtitle">تسجيل طلب جديد</p>
+      </div>
 
-      <label>المدينة / العنوان:</label>
-      <select id="city">
-        <option value="طرابلس">طرابلس</option>
-        <option value="بنغازي">بنغازي</option>
-        <option value="مصراتة">مصراتة</option>
-        <option value="الزاوية">الزاوية</option>
-        <option value="سرت">سرت</option>
-      </select>
+      <div id="errorBanner" class="error-banner"></div>
 
-      <label>إسم المنتج:</label>
-      <input type="text" id="product" required placeholder="طاولة طعام / سفرة">
+      <form id="bookingForm" novalidate>
+        <div class="form-group">
+          <label for="name">اسم الزبون</label>
+          <input type="text" id="name" placeholder="الاسم الثلاثي">
+        </div>
 
-      <label>القيمة الإجمالية (د.ل):</label>
-      <input type="number" id="price" required placeholder="250">
+        <div class="form-group">
+          <label for="phone">رقم الهاتف</label>
+          <input type="tel" id="phone" placeholder="09XXXXXXXX" maxlength="10">
+        </div>
 
-      <label>العربون (إن وجد):</label>
-      <input type="number" id="deposit" placeholder="0">
+        <div class="form-group">
+          <label for="city">المدينة / العنوان</label>
+          <select id="city">
+            <option value="طرابلس">طرابلس</option>
+            <option value="بنغازي">بنغازي</option>
+            <option value="مصراتة">مصراتة</option>
+            <option value="الزاوية">الزاوية</option>
+            <option value="سرت">سرت</option>
+            <option value="البيضاء">البيضاء</option>
+            <option value="سبها">سبها</option>
+            <option value="زليتن">زليتن</option>
+          </select>
+        </div>
 
-      <button type="button" onclick="submitForm()">إرسال الحجز ✅</button>
-    </form>
+        <div class="form-group">
+          <label for="product">اسم المنتج</label>
+          <input type="text" id="product" placeholder="تفاصيل المنتج">
+        </div>
+
+        <div class="form-group">
+          <label for="price">القيمة الإجمالية (د.ل)</label>
+          <input type="number" id="price" placeholder="0.00" min="0" step="any">
+        </div>
+
+        <!-- Deposit field: Only visible in pre_order mode -->
+        <div class="form-group hidden" id="depositGroup">
+          <label for="deposit">العربون (د.ل)</label>
+          <input type="number" id="deposit" placeholder="أدخل القيمة أو اتركه فارغاً" min="0" step="any">
+        </div>
+
+        <button type="button" class="btn-submit" onclick="submitForm()">إرسال البيانات</button>
+      </form>
+    </div>
   </div>
 
   <script>
     const tg = window.Telegram.WebApp;
-    tg.expand(); // Expand form window to full height inside Telegram
 
+    // 1. Check if opened via Telegram Mini App
+    const isTelegramEnv = Boolean(tg.initData && tg.initData.length > 0);
+
+    if (!isTelegramEnv) {
+      document.getElementById('unauthorizedScreen').classList.remove('hidden');
+    } else {
+      document.getElementById('formScreen').classList.remove('hidden');
+      tg.expand();
+    }
+
+    // 2. Parse URL Parameters for Order Type (order vs pre_order)
+    const urlParams = new URLSearchParams(window.location.search);
+    const orderType = urlParams.get('type') === 'pre_order' ? 'pre_order' : 'order';
+
+    // 3. Adjust Form Title and Deposit Field Visibility
+    const formSubtitle = document.getElementById('formSubtitle');
+    const depositGroup = document.getElementById('depositGroup');
+
+    if (orderType === 'pre_order') {
+      formSubtitle.textContent = "تسجيل حجز مسبق";
+      depositGroup.classList.remove('hidden');
+    } else {
+      formSubtitle.textContent = "تسجيل طلب مبيعات";
+      depositGroup.classList.add('hidden');
+    }
+
+    // Helper: Show UI Error
+    function showError(message) {
+      const banner = document.getElementById('errorBanner');
+      banner.textContent = message;
+      banner.style.display = 'block';
+    }
+
+    // Helper: Clear UI Error
+    function clearError() {
+      const banner = document.getElementById('errorBanner');
+      banner.textContent = '';
+      banner.style.display = 'none';
+    }
+
+    // 4. Form Validation & Submission Logic
     function submitForm() {
-      const name = document.getElementById('name').value;
-      const phone = document.getElementById('phone').value;
-      const product = document.getElementById('product').value;
-      const price = document.getElementById('price').value;
+      clearError();
 
-      if (!name || !phone || !product || !price) {
-        alert("الرجاء تعبئة جميع الحقول المطلوبة!");
+      const name = document.getElementById('name').value.trim();
+      let rawPhone = document.getElementById('phone').value.trim();
+      const city = document.getElementById('city').value;
+      const product = document.getElementById('product').value.trim();
+      const priceVal = document.getElementById('price').value.trim();
+      const depositVal = document.getElementById('deposit').value.trim();
+
+      // Basic empty checks
+      if (!name) {
+        showError("الرجاء إدخال اسم الزبون.");
         return;
       }
 
+      // Phone validation: strip non-digits first
+      rawPhone = rawPhone.replace(/\D/g, '');
+      const phoneRegex = /^09\d{8}$/;
+
+      if (!phoneRegex.test(rawPhone)) {
+        showError("رقم الهاتف غير صحيح. يجب أن يتكون من 10 أرقام ويبدأ بـ 09.");
+        return;
+      }
+
+      if (!product) {
+        showError("الرجاء إدخال اسم المنتج.");
+        return;
+      }
+
+      if (!priceVal || isNaN(priceVal) || Number(priceVal) <= 0) {
+        showError("الرجاء إدخال قيمة إجمالية صحيحة.");
+        return;
+      }
+
+      // Handle deposit logic
+      let depositFinal;
+      if (orderType === 'pre_order') {
+        if (!depositVal || Number(depositVal) === 0) {
+          depositFinal = "بدون عربون";
+        } else {
+          depositFinal = Number(depositVal);
+        }
+      } else {
+        depositFinal = "بدون عربون";
+      }
+
+      // Construct JSON payload
       const formData = {
+        order_type: orderType,
         name: name,
-        phone: phone,
-        city: document.getElementById('city').value,
+        phone: rawPhone,
+        city: city,
         product: product,
-        price: Number(price),
-        deposit: Number(document.getElementById('deposit').value) || 0
+        price: Number(priceVal),
+        deposit: depositFinal
       };
 
-      // Sends the JSON object back to Telegram bot and closes the Mini App
+      // Submit data back to Telegram bot
       tg.sendData(JSON.stringify(formData));
     }
   </script>
